@@ -145,6 +145,8 @@ GET /api/stocks/list?search=apple&type=stock&sortBy=name&sortOrder=asc&limit=20&
 - Limits are 1..50. Catalog filtering/sorting precedes pagination.
 - Only symbols on the selected page are quoted. Catalog rows remain useful when quotes fail;
   unavailable prices/volumes are omitted and failures are included in `errors`.
+- Use `includeQuotes=false` to search the catalog without requesting per-symbol quotes;
+  quote fields are omitted and `errors` is empty. The default remains `true`.
 - `name`, `open`, `close`, `change_abs` reuse list field names. `volume` is a nullable Long.
 - Responses preserve pagination fields and add `errors`.
 

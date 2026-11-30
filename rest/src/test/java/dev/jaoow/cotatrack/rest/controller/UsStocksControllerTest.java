@@ -65,7 +65,7 @@ class UsStocksControllerTest {
         MockMvc adviceMvc = MockMvcBuilders.standaloneSetup(new UsStocksController(service))
                 .setControllerAdvice(new ExceptionHandler(), new ExceptionHandler.StocksExceptionHandler()).build();
 
-        when(service.list(null, null, null, "asc", 20, 0))
+        when(service.list(null, null, null, "asc", 20, 0, true))
                 .thenThrow(new ProviderException("TWELVE_DATA", 404, "provider details"))
                 .thenThrow(new ProviderException("TWELVE_DATA", 429, "quota"));
 
@@ -84,8 +84,25 @@ class UsStocksControllerTest {
                     .andExpect(jsonPath("$.error", is(true)))
                     .andExpect(jsonPath("$.message", is("Invalid STOCKS request parameter.")));
         }
+
         verify(provider, never()).fetchQuote(anyString());
         verify(provider, never()).fetchCatalog();
+    }
+
+    @Test
+    void searchesCatalogWithoutFetchingQuotesWhenRequested() throws Exception {
+        when(provider.supportsCatalog()).thenReturn(true);
+        when(provider.fetchCatalog()).thenReturn(List.of(
+                new StockInstrument("AAPL", "Apple", "USD", "NASDAQ", "XNGS", "Common Stock"),
+                new StockInstrument("MSFT", "Microsoft", "USD", "NASDAQ", "XNGS", "Common Stock")));
+        mvc.perform(get("/api/stocks/list?search=apple&includeQuotes=false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results", hasSize(1)))
+                .andExpect(jsonPath("$.results[0].name", is("AAPL")))
+                .andExpect(jsonPath("$.results[0].longName", is("Apple")))
+                .andExpect(jsonPath("$.results[0].close").doesNotExist())
+                .andExpect(jsonPath("$.errors", hasSize(0)));
+        verify(provider, never()).fetchQuote(anyString());
     }
 
     @Test

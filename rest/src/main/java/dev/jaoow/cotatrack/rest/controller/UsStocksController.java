@@ -27,7 +27,8 @@ public class UsStocksController {
     public StocksListResponse list(@RequestParam(required = false) String search,
             @RequestParam(required = false) String type, @RequestParam(required = false) String sortBy,
             @RequestParam(defaultValue = "asc") String sortOrder, @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(defaultValue = "0") int page) {
-        return service.list(search, type, sortBy, sortOrder, limit, page);
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "true") boolean includeQuotes) {
+        return service.list(search, type, sortBy, sortOrder, limit, page, includeQuotes);
     }
 }

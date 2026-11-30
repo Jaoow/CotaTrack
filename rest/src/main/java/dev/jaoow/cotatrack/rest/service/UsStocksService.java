@@ -44,7 +44,8 @@ public class UsStocksService {
         return new StocksResponse(result, (System.nanoTime() - start) / 1_000_000);
     }
 
-    public StocksListResponse list(String search, String type, String sortBy, String sortOrder, int limit, int page) {
+    public StocksListResponse list(String search, String type, String sortBy, String sortOrder, int limit, int page,
+                                   boolean includeQuotes) {
         if (limit < 1 || limit > 50 || page < 0 || page == Integer.MAX_VALUE) {
             throw new IllegalArgumentException("US pagination requires limit=1..50 and a non-negative page.");
         }
@@ -78,7 +79,7 @@ public class UsStocksService {
         int start = (int) Math.min((long) page * limit, total);
         int end = Math.min(start + limit, total);
         List<StockInstrument> selected = catalog.subList(start, end);
-        StocksQuery.Result quotes = selected.isEmpty() ? new StocksQuery.Result(List.of(), Map.of(), List.of())
+        StocksQuery.Result quotes = selected.isEmpty() || !includeQuotes ? new StocksQuery.Result(List.of(), Map.of(), List.of())
                 : StocksQuery.builder().orchestrator(orchestrator)
                 .symbols(selected.stream().map(StockInstrument::symbol).toList()).build().fetch();
         Map<String, Quote> bySymbol = quotes.results().stream().collect(Collectors.toMap(Quote::getSymbol, q -> q));
