@@ -1,17 +1,12 @@
 package dev.jaoow.cotatrack.api.tradingview;
 
-import com.github.benmanes.caffeine.cache.Caffeine;
-import com.github.benmanes.caffeine.cache.LoadingCache;
+import dev.jaoow.cotatrack.api.cache.CotaTrackCacheManager;
 import dev.jaoow.cotatrack.api.tradingview.field.FieldFetcher;
 import dev.jaoow.cotatrack.api.tradingview.field.StockField;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class LogoIdFetcher {
-
-    private static final LoadingCache<String, String> cache = Caffeine.newBuilder()
-            .maximumSize(1000)
-            .build(LogoIdFetcher::fetchLogoIdFromAPI);
 
     /**
      * Fetches the logo id for the given exchange and symbol.
@@ -21,8 +16,18 @@ public class LogoIdFetcher {
      * @return the logo id
      */
     public static String fetchLogoId(String exchangeKey, String symbol) {
-        String cacheKey = exchangeKey + ":" + symbol;
-        return cache.get(cacheKey);
+        if (exchangeKey == null || symbol == null)
+            return null;
+        String cleanSymbol = symbol.trim().toUpperCase().replace(".SA", "");
+        String cacheKey = exchangeKey.trim().toUpperCase() + ":" + cleanSymbol;
+        try {
+            return CotaTrackCacheManager.getInstance()
+                    .getLogoCache()
+                    .get(cacheKey, LogoIdFetcher::fetchLogoIdFromAPI);
+        } catch (Exception e) {
+            log.warn("Failed to fetch logo id for {}", cacheKey, e);
+            return null;
+        }
     }
 
     private static String fetchLogoIdFromAPI(String cacheKey) {

@@ -2,11 +2,14 @@ package dev.jaoow.cotatrack.api.requests.quotes.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import dev.jaoow.cotatrack.api.provider.QuoteMetadata;
 import dev.jaoow.cotatrack.api.requests.dividends.model.DividendsData;
 import dev.jaoow.cotatrack.api.requests.dividends.DividendsRequest;
 import dev.jaoow.cotatrack.api.requests.historicalquotes.model.HistoricalQuote;
 import dev.jaoow.cotatrack.api.requests.historicalquotes.HistoricalQuotesRequest;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -17,6 +20,7 @@ import java.util.List;
  * Represents a stock quote with market data, historical and dividends information.
  */
 @Data
+@Builder(toBuilder = true)
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -25,6 +29,9 @@ import java.util.List;
         value = {"exchange", "fullExchangeName"}
 )
 public class Quote {
+
+    @JsonIgnore
+    private QuoteMetadata metadata;
 
     private String symbol;
     private String currency;
@@ -37,39 +44,45 @@ public class Quote {
 
     private String logoUrl;
 
-    private double regularMarketChange;
-    private double regularMarketChangePercent;
+    private String type;
+    private String subType;
+    private String category;
+    private String sector;
+    private String industry;
+
+    private Double regularMarketChange;
+    private Double regularMarketChangePercent;
     private Date regularMarketTime;
 
-    private double regularMarketPrice;
-    private double regularMarketDayHigh;
+    private Double regularMarketPrice;
+    private Double regularMarketDayHigh;
     private String regularMarketDayRange;
-    private double regularMarketDayLow;
-    private long regularMarketVolume;
-    private double regularMarketPreviousClose;
-    private double regularMarketOpen;
+    private Double regularMarketDayLow;
+    private Long regularMarketVolume;
+    private Double regularMarketPreviousClose;
+    private Double regularMarketOpen;
 
-    private long averageDailyVolume3Month;
-    private long averageDailyVolume10Day;
+    private Long averageDailyVolume3Month;
+    private Long averageDailyVolume10Day;
 
-    private double twoHundredDayAverage;
-    private double twoHundredDayAverageChange;
-    private double twoHundredDayAverageChangePercent;
+    private Double twoHundredDayAverage;
+    private Double twoHundredDayAverageChange;
+    private Double twoHundredDayAverageChangePercent;
 
-    private double fiftyTwoWeekLowChange;
+    private Double fiftyTwoWeekLowChange;
     private String fiftyTwoWeekRange;
-    private double fiftyTwoWeekHighChange;
-    private double fiftyTwoWeekHighChangePercent;
-    private double fiftyTwoWeekLow;
-    private double fiftyTwoWeekHigh;
+    private Double fiftyTwoWeekHighChange;
+    private Double fiftyTwoWeekHighChangePercent;
+    private Double fiftyTwoWeekLow;
+    private Double fiftyTwoWeekHigh;
 
-    private double trailingAnnualDividendRate;
-    private double trailingAnnualDividendYield;
+    private Double trailingAnnualDividendRate;
+    private Double trailingAnnualDividendYield;
 
-    private double dividendRate;
-    private double dividendYield;
+    private Double dividendRate;
+    private Double dividendYield;
 
-    private long marketCap;
+    private Long marketCap;
 
     private List<HistoricalQuote> historicalQuotes;
     private DividendsData dividends;
@@ -80,6 +93,7 @@ public class Quote {
      * @param historicalRequest the historical quotes request
      */
     public void fetchHistoricalQuotes(HistoricalQuotesRequest historicalRequest) {
+        requireLegacyMarket();
         if (this.historicalQuotes != null) {
             return;
         }
@@ -92,11 +106,18 @@ public class Quote {
      * If the dividends data is not available yet, it will be requested from B3.
      */
     public void fetchDividendsData() {
+        requireLegacyMarket();
         if (this.dividends != null) {
             return;
         }
 
         DividendsRequest dividendsRequest = new DividendsRequest(this.symbol);
         this.setDividends(dividendsRequest.getResult());
+    }
+
+    private void requireLegacyMarket() {
+        if (metadata != null && "US".equals(metadata.getMarket())) {
+            throw new IllegalStateException("Use StocksQuery to fetch US history and corporate actions.");
+        }
     }
 }
